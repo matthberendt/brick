@@ -1,0 +1,81 @@
+import SwiftUI
+
+struct AnimatedIntroContainer: View {
+  @State private var currentStep: Int = 0
+  let onRequestAuthorization: () -> Void
+
+  private let totalSteps = 3
+
+  var body: some View {
+    VStack(spacing: 0) {
+      GeometryReader { geometry in
+        ScrollView {
+          Group {
+            switch currentStep {
+            case 0:
+              WelcomeIntroScreen()
+            case 1:
+              FeaturesIntroScreen()
+            case 2:
+              PermissionsIntroScreen()
+            default:
+              WelcomeIntroScreen()
+            }
+          }
+          .transition(
+            .asymmetric(
+              insertion: .move(edge: .trailing).combined(with: .opacity),
+              removal: .move(edge: .leading).combined(with: .opacity)
+            )
+          )
+          .animation(.easeInOut(duration: 0.3), value: currentStep)
+          .frame(maxWidth: 600)
+          .frame(minHeight: geometry.size.height)
+          .frame(maxWidth: .infinity)
+        }
+        .defaultScrollAnchor(.top)
+        .id(currentStep)
+      }
+
+      // Stepper
+      IntroStepper(
+        currentStep: currentStep,
+        totalSteps: totalSteps,
+        onNext: handleNext,
+        onBack: handleBack,
+        nextButtonTitle: "Continue",
+        showBackButton: currentStep > 0
+      )
+      .animation(.easeInOut, value: currentStep)
+    }
+    .padding(.top, 10)
+  }
+
+  private func handleNext() {
+    if currentStep < totalSteps - 1 {
+      withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+        currentStep += 1
+      }
+    } else {
+      // Last step - request authorization
+      onRequestAuthorization()
+    }
+  }
+
+  private func handleBack() {
+    if currentStep > 0 {
+      withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+        currentStep -= 1
+      }
+    }
+  }
+}
+
+#Preview {
+  AnimatedIntroContainer(
+    onRequestAuthorization: {
+      print("Request authorization")
+    }
+  )
+  .environmentObject(ThemeManager.shared)
+}
